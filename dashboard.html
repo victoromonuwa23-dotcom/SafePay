@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafePay - Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; background:#f8f9ff; }
+  .brand-primary { background-color:#003ec7; }
+  .brand-primary:hover { background-color:#0031a0; }
+  .brand-text { color:#003ec7; }
+  .card-shadow { box-shadow: 0 4px 24px rgba(0,30,90,0.06); }
+  .status-badge { font-size:11px; font-weight:600; padding:2px 10px; border-radius:9999px; text-transform:capitalize; }
+  .status-draft, .status-pending { background:#fff4d6; color:#8a5a00; }
+  .status-funded, .status-active { background:#dfe3ff; color:#003ec7; }
+  .status-delivered { background:#e5eeff; color:#0031a0; }
+  .status-completed { background:#dcfce7; color:#166534; }
+  .status-cancelled, .status-refunded { background:#f1f1f1; color:#555; }
+  .status-disputed { background:#ffdad6; color:#93000a; }
+</style>
+</head>
+<body class="min-h-screen">
+
+  <nav class="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+    <h1 class="text-xl font-bold brand-text">SafePay</h1>
+    <div class="flex items-center gap-4">
+      <a href="create-escrow.html" class="brand-primary text-white text-sm font-semibold rounded-lg px-4 py-2">+ New Escrow</a>
+      <button id="logoutBtn" class="text-sm text-gray-500 hover:text-gray-800">Log out</button>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-6 py-8">
+    <p id="welcomeMsg" class="text-gray-500 mb-6"></p>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white rounded-xl card-shadow p-5">
+        <p class="text-xs text-gray-500 mb-1">Active Escrows</p>
+        <p id="statActive" class="text-2xl font-bold brand-text">0</p>
+      </div>
+      <div class="bg-white rounded-xl card-shadow p-5">
+        <p class="text-xs text-gray-500 mb-1">Pending</p>
+        <p id="statPending" class="text-2xl font-bold text-gray-700">0</p>
+      </div>
+      <div class="bg-white rounded-xl card-shadow p-5">
+        <p class="text-xs text-gray-500 mb-1">Completed</p>
+        <p id="statCompleted" class="text-2xl font-bold text-green-600">0</p>
+      </div>
+      <div class="bg-white rounded-xl card-shadow p-5">
+        <p class="text-xs text-gray-500 mb-1">Total Value</p>
+        <p id="statTotal" class="text-2xl font-bold text-gray-700">₦0</p>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl card-shadow p-5">
+      <h2 class="text-sm font-semibold text-gray-700 mb-4">Your Escrows</h2>
+      <div id="escrowList"></div>
+      <p id="emptyState" class="hidden text-sm text-gray-400 text-center py-8">
+        No escrows yet. Create your first one to get started.
+      </p>
+    </div>
+  </main>
+
+<script>
+  var currentUser = null;
+
+  supabaseClient.auth.getSession().then(function (result) {
+    var session = result.data.session;
+    if (!session) {
+      window.location.href = 'auth.html';
+      return;
+    }
+    currentUser = session.user;
+    document.getElementById('welcomeMsg').textContent =
+      'Welcome back, ' + (currentUser.user_metadata.full_name || currentUser.email);
+    loadEscrows();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    supabaseClient.auth.signOut().then(function () {
+      window.location.href = 'auth.html';
+    });
+  });
+
+  function loadEscrows() {
+    supabaseClient
+      .from('escrows')
+      .select('*')
+      .or('buyer_id.eq.' + currentUser.id + ',seller_id.eq.' + currentUser.id)
+      .order('created_at', { ascending: false })
+      .then(function (result) {
+        if (result.error) {
+          console.error(result.error);
+          return;
+        }
+        renderEscrows(result.data);
+      });
+  }
+
+  function renderEscrows(escrows) {
+    var listEl = document.getElementById('escrowList');
+    var emptyEl = document.getElementById('emptyState');
+
+    if (!escrows || escrows.length === 0) {
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+
+    var active = 0, pending = 0, completed = 0, total = 0;
+    var html = '';
+
+    for (var i = 0; i < escrows.length; i++) {
+      var e = escrows[i];
+      total += Number(e.amount);
+      if (e.status === 'active' || e.status === 'funded') active++;
+      if (e.status === 'pending' || e.status === 'draft') pending++;
+      if (e.status === 'completed') completed++;
+
+      var role = (e.buyer_id === currentUser.id) ? 'Buying' : 'Selling';
+
+      html += '<a href="escrow-detail.html?id=' + e.id + '" class="no-underline text-inherit flex items-center justify-between py-3 border-b border-gray-50 last:border-0 hover:bg-gray-50 -mx-2 px-2 rounded-lg">';
+      html += '  <div>';
+      html += '    <p class="text-sm font-semibold text-gray-800">' + escapeHtml(e.title) + '</p>';
+      html += '    <p class="text-xs text-gray-400">' + role + ' &bull; ₦' + Number(e.amount).toLocaleString() + '</p>';
+      html += '  </div>';
+      html += '  <span class="status-badge status-' + e.status + '">' + e.status + '</span>';
+      html += '</a>';
+    }
+
+    listEl.innerHTML = html;
+    document.getElementById('statActive').textContent = active;
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statCompleted').textContent = completed;
+    document.getElementById('statTotal').textContent = '₦' + total.toLocaleString();
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>

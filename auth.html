@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafePay - Sign In</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; background:#f8f9ff; }
+  .brand-primary { background-color:#003ec7; }
+  .brand-primary:hover { background-color:#0031a0; }
+  .brand-text { color:#003ec7; }
+  .card-shadow { box-shadow: 0 4px 24px rgba(0,30,90,0.08); }
+</style>
+</head>
+<body class="min-h-screen flex items-center justify-center px-4">
+
+  <div class="w-full max-w-sm bg-white rounded-2xl card-shadow p-8">
+    <h1 class="text-2xl font-bold brand-text mb-1">SafePay</h1>
+    <p id="formSubtitle" class="text-sm text-gray-500 mb-6">Sign in to your account</p>
+
+    <div id="errorBox" class="hidden mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3"></div>
+    <div id="successBox" class="hidden mb-4 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg p-3"></div>
+
+    <div id="nameField" class="hidden mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Full name</label>
+      <input id="fullName" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2" style="--tw-ring-color:#003ec7" placeholder="Chukwuemeka Nited">
+    </div>
+
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+      <input id="email" type="email" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2" style="--tw-ring-color:#003ec7" placeholder="you@example.com">
+    </div>
+
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+      <input id="password" type="password" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2" style="--tw-ring-color:#003ec7" placeholder="Minimum 6 characters">
+    </div>
+
+    <button id="submitBtn" class="w-full brand-primary text-white font-semibold rounded-lg py-2.5 text-sm transition-colors">
+      Sign In
+    </button>
+
+    <p class="text-center text-sm text-gray-500 mt-5">
+      <span id="toggleText">Don't have an account?</span>
+      <a href="#" id="toggleLink" class="brand-text font-semibold ml-1">Sign up</a>
+    </p>
+  </div>
+
+<script>
+  var isSignUp = false;
+
+  var toggleLink = document.getElementById('toggleLink');
+  var toggleText = document.getElementById('toggleText');
+  var formSubtitle = document.getElementById('formSubtitle');
+  var nameField = document.getElementById('nameField');
+  var submitBtn = document.getElementById('submitBtn');
+  var errorBox = document.getElementById('errorBox');
+  var successBox = document.getElementById('successBox');
+
+  toggleLink.addEventListener('click', function (e) {
+    e.preventDefault();
+    isSignUp = !isSignUp;
+    if (isSignUp) {
+      formSubtitle.textContent = 'Create your account';
+      nameField.classList.remove('hidden');
+      submitBtn.textContent = 'Create Account';
+      toggleText.textContent = 'Already have an account?';
+      toggleLink.textContent = 'Sign in';
+    } else {
+      formSubtitle.textContent = 'Sign in to your account';
+      nameField.classList.add('hidden');
+      submitBtn.textContent = 'Sign In';
+      toggleText.textContent = "Don't have an account?";
+      toggleLink.textContent = 'Sign up';
+    }
+    hideMessages();
+  });
+
+  function hideMessages() {
+    errorBox.classList.add('hidden');
+    successBox.classList.add('hidden');
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove('hidden');
+    successBox.classList.add('hidden');
+  }
+
+  function showSuccess(msg) {
+    successBox.textContent = msg;
+    successBox.classList.remove('hidden');
+    errorBox.classList.add('hidden');
+  }
+
+  submitBtn.addEventListener('click', function () {
+    hideMessages();
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value;
+
+    if (!email || !password) {
+      showError('Please fill in email and password.');
+      return;
+    }
+    if (password.length < 6) {
+      showError('Password must be at least 6 characters.');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Please wait...';
+
+    if (isSignUp) {
+      var fullName = document.getElementById('fullName').value.trim();
+      if (!fullName) {
+        showError('Please enter your full name.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Account';
+        return;
+      }
+      supabaseClient.auth.signUp({
+        email: email,
+        password: password,
+        options: { data: { full_name: fullName } }
+      }).then(function (result) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Account';
+        if (result.error) {
+          showError(result.error.message);
+        } else {
+          showSuccess('Account created! Check your email to verify, then sign in.');
+        }
+      });
+    } else {
+      supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+      }).then(function (result) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign In';
+        if (result.error) {
+          showError(result.error.message);
+        } else {
+          window.location.href = 'dashboard.html';
+        }
+      });
+    }
+  });
+
+  // If already logged in, skip straight to dashboard
+  supabaseClient.auth.getSession().then(function (result) {
+    if (result.data.session) {
+      window.location.href = 'dashboard.html';
+    }
+  });
+</script>
+</body>
+</html>

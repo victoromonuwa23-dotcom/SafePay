@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafePay - New Escrow</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; background:#f8f9ff; }
+  .brand-primary { background-color:#003ec7; }
+  .brand-primary:hover { background-color:#0031a0; }
+  .brand-text { color:#003ec7; }
+  .card-shadow { box-shadow: 0 4px 24px rgba(0,30,90,0.08); }
+</style>
+</head>
+<body class="min-h-screen">
+
+  <nav class="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+    <a href="dashboard.html" class="text-xl font-bold brand-text">SafePay</a>
+    <a href="dashboard.html" class="text-sm text-gray-500 hover:text-gray-800">Cancel</a>
+  </nav>
+
+  <main class="max-w-lg mx-auto px-6 py-10">
+    <h1 class="text-xl font-bold text-gray-800 mb-1">Create Escrow</h1>
+    <p class="text-sm text-gray-500 mb-6">Define the deal. The seller will be invited by email.</p>
+
+    <div id="errorBox" class="hidden mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3"></div>
+
+    <div class="bg-white rounded-xl card-shadow p-6">
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Deal title</label>
+        <input id="title" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="e.g. Logo design for NITED app">
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Seller's email</label>
+        <input id="sellerEmail" type="email" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="seller@example.com">
+        <p class="text-xs text-gray-400 mt-1">They must already have a SafePay account.</p>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Amount (₦)</label>
+        <input id="amount" type="number" min="1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="50000">
+      </div>
+
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Agreement description</label>
+        <textarea id="description" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Describe exactly what is being delivered, and by when."></textarea>
+      </div>
+
+      <button id="submitBtn" class="w-full brand-primary text-white font-semibold rounded-lg py-2.5 text-sm">
+        Create Escrow
+      </button>
+    </div>
+  </main>
+
+<script>
+  var currentUser = null;
+
+  supabaseClient.auth.getSession().then(function (result) {
+    var session = result.data.session;
+    if (!session) {
+      window.location.href = 'auth.html';
+      return;
+    }
+    currentUser = session.user;
+  });
+
+  var errorBox = document.getElementById('errorBox');
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove('hidden');
+  }
+
+  document.getElementById('submitBtn').addEventListener('click', function () {
+    errorBox.classList.add('hidden');
+
+    var title = document.getElementById('title').value.trim();
+    var sellerEmail = document.getElementById('sellerEmail').value.trim().toLowerCase();
+    var amount = document.getElementById('amount').value;
+    var description = document.getElementById('description').value.trim();
+    var submitBtn = document.getElementById('submitBtn');
+
+    if (!title || !sellerEmail || !amount || !description) {
+      showError('Please fill in every field.');
+      return;
+    }
+    if (Number(amount) <= 0) {
+      showError('Amount must be greater than zero.');
+      return;
+    }
+    if (sellerEmail === currentUser.email.toLowerCase()) {
+      showError("You can't create an escrow with yourself as the seller.");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Looking up seller...';
+
+    // Find the seller's profile by email
+    supabaseClient
+      .from('profiles')
+      .select('id')
+      .eq('email', sellerEmail)
+      .single()
+      .then(function (result) {
+        if (result.error || !result.data) {
+          showError('No SafePay user found with that email. They need to sign up first.');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Create Escrow';
+          return;
+        }
+
+        submitBtn.textContent = 'Creating...';
+
+        supabaseClient
+          .from('escrows')
+          .insert({
+            buyer_id: currentUser.id,
+            seller_id: result.data.id,
+            title: title,
+            description: description,
+            amount: Number(amount),
+            status: 'draft'
+          })
+          .select()
+          .single()
+          .then(function (insertResult) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Create Escrow';
+            if (insertResult.error) {
+              showError(insertResult.error.message);
+            } else {
+              window.location.href = 'dashboard.html';
+            }
+          });
+      });
+  });
+</script>
+</body>
+</html>

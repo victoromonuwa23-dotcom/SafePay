@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SafePay - AI-Powered Escrow</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-dim": "#cbdbf5",
+                    "surface-variant": "#d3e4fe",
+                    "primary-fixed-dim": "#b7c4ff",
+                    "on-background": "#0b1c30",
+                    "on-surface-variant": "#434656",
+                    "primary-container": "#0052ff",
+                    "background": "#f8f9ff",
+                    "tertiary-fixed": "#6bfbc4",
+                    "secondary-container": "#dee0e2",
+                    "primary": "#003ec7",
+                    "secondary": "#5c5f61",
+                    "tertiary": "#005a40",
+                    "secondary-fixed": "#e1e2e5",
+                    "on-secondary-fixed-variant": "#444749",
+                    "on-tertiary-container": "#6ffec7",
+                    "on-secondary-container": "#606365",
+                    "on-tertiary-fixed": "#002115",
+                    "surface-container-lowest": "#ffffff",
+                    "on-surface": "#0b1c30",
+                    "secondary-fixed-dim": "#c5c7c9",
+                    "outline": "#737688",
+                    "primary-fixed": "#dde1ff",
+                    "on-primary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "outline-variant": "#c3c5d9",
+                    "error": "#ba1a1a",
+                    "tertiary-container": "#007554",
+                    "on-primary-container": "#dfe3ff",
+                    "inverse-primary": "#b7c4ff",
+                    "on-secondary": "#ffffff",
+                    "tertiary-fixed-dim": "#4adea9",
+                    "surface-bright": "#f8f9ff",
+                    "inverse-on-surface": "#eaf1ff",
+                    "surface": "#f8f9ff",
+                    "surface-container-high": "#dce9ff",
+                    "on-secondary-fixed": "#191c1e",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "on-tertiary-fixed-variant": "#005139",
+                    "error-container": "#ffdad6",
+                    "surface-container": "#e5eeff",
+                    "on-primary-fixed": "#001452",
+                    "surface-container-highest": "#d3e4fe",
+                    "on-primary-fixed-variant": "#0038b6",
+                    "surface-container-low": "#eff4ff",
+                    "inverse-surface": "#213145",
+                    "surface-tint": "#004ced"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "xl": "32px",
+                    "margin-desktop": "40px",
+                    "sm": "12px",
+                    "gutter": "16px",
+                    "base": "4px",
+                    "lg": "24px",
+                    "xs": "8px",
+                    "margin-mobile": "20px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "label-lg": ["Inter"],
+                    "headline-xl-mobile": ["Inter"],
+                    "headline-xl": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                    "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                    "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                    "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+                    "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+                    "headline-xl-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+                    "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                    "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .bento-hover:hover {
+            transform: translateY(-4px);
+            transition: all 0.3s ease;
+        }
+        .nav-link-active {
+            color: #003ec7;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+<!-- Top Navigation -->
+<header class="bg-surface docked full-width top-0 z-50 sticky shadow-sm">
+<nav class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-md max-w-7xl mx-auto">
+<div class="flex items-center gap-xs">
+<span class="font-headline-xl text-headline-xl font-bold text-primary">SafePay</span>
+</div>
+<div class="hidden md:flex items-center gap-xl">
+<a class="font-label-lg text-label-lg text-primary font-bold" href="#">Home</a>
+<a class="font-label-lg text-label-lg text-on-surface-variant hover:text-primary transition-colors" href="#how-it-works">How It Works</a>
+<a class="font-label-lg text-label-lg text-on-surface-variant hover:text-primary transition-colors" href="#features">Features</a>
+</div>
+<div class="flex items-center gap-md">
+<a href="auth.html" class="font-label-lg text-label-lg px-md py-xs text-primary hover:bg-surface-container rounded-lg transition-all">Log In</a>
+<a href="auth.html" class="font-label-lg text-label-lg px-lg py-sm bg-primary-container text-on-primary rounded-full shadow-lg active:scale-95 transition-all">Start Secure Transaction</a>
+</div>
+</nav>
+</header>
+<main>
+<!-- Hero Section -->
+<section class="relative pt-xl pb-24 overflow-hidden">
+<div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop flex flex-col items-center text-center">
+<div class="mb-lg px-4 py-1.5 bg-surface-container rounded-full border border-outline-variant flex items-center gap-2">
+<span class="material-symbols-outlined text-primary scale-75" style="font-variation-settings: 'FILL' 1;">arrow_back_ios_new</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">AI-Driven Escrow for High-Value Transactions</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl md:text-[56px] md:leading-[64px] max-w-4xl mb-lg">
+                    Secure every deal with <span class="text-primary-container">AI-powered</span> escrow
+                </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-xl">
+                    SafePay uses advanced machine learning and verified smart contracts to ensure your high-value trades, freelancing contracts, and digital asset exchanges are 100% protected.
+                </p>
+<div class="flex flex-col sm:flex-row gap-md mb-24">
+<a href="auth.html" class="px-xl py-md bg-primary text-on-primary font-label-lg text-label-lg rounded-xl shadow-xl hover:shadow-2xl transition-all text-center">Start Secure Transaction</a>
+<a href="#how-it-works" class="px-xl py-md bg-surface-container-high text-on-surface font-label-lg text-label-lg rounded-xl border border-outline-variant hover:bg-surface-variant transition-all text-center">Learn More</a>
+</div>
+<!-- Dashboard Illustration (Modern High-End UI) -->
+<div class="relative w-full max-w-5xl group">
+<div class="absolute -inset-4 bg-gradient-to-r from-primary-container/20 to-tertiary-container/20 blur-3xl opacity-50"></div>
+<div class="relative bg-white rounded-2xl shadow-2xl overflow-hidden border border-outline-variant/30">
+<img class="w-full h-auto aspect-video object-cover" data-alt="A clean and sophisticated web dashboard for a fintech application. The UI displays a central transaction status with a circular progress indicator, a list of verified participants with professional avatars, and a sidebar showing AI security scan results. The aesthetic is ultra-modern light-mode with primary blue accents, soft shadows, and high-contrast typography, evoking trust and high-tech security." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdOqKsHEPPc2W2Hwi8se0oOFnGP_c-w49CTzIqct_9wMs92Dg3UTfKpoMWQoOrhdqxL9tYEu_z5Ba-cM86JG_5i4lynGdG_KUBtnB-3JuTMomgSCTOYT5_GrK4MX-HFP73nXA5K_Pg2qC7ow4t6ZS4TMkVyvV3VTzj2CfcC6KfeA2ueQM9B7dIL0tiESXVsMvewBOj3CeISWNg0NS8IHEUxdAr83B5-V1DTShOT7XMdMFgRq5aCZIl"/>
+<!-- Floating Glass UI Elements -->
+<div class="absolute top-10 -right-8 glass-card p-lg rounded-xl shadow-xl hidden lg:block animate-bounce" style="animation-duration: 4s;">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 bg-tertiary-container rounded-full flex items-center justify-center text-on-tertiary-container">
+<span class="material-symbols-outlined">verified</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg">Identity Verified</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">AES-256 Encrypted</p>
+</div>
+</div>
+</div>
+<div class="absolute bottom-12 -left-8 glass-card p-lg rounded-xl shadow-xl hidden lg:block">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">shield</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg">Funds Secured</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">$2,500,000 Volume Protected</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Features Bento Grid -->
+<section id="features" class="py-24 bg-surface-container-lowest">
+<div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="text-center mb-16">
+<h2 class="font-headline-lg text-headline-lg mb-base">Enterprise-Grade Features</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Technology built to protect every dollar you trade.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-lg h-auto">
+<div class="md:col-span-2 bg-white p-xl rounded-2xl shadow-sm border border-outline-variant bento-hover flex flex-col justify-between">
+<div>
+<span class="material-symbols-outlined text-primary mb-md text-3xl">psychology_alt</span>
+<h3 class="font-headline-md text-headline-md mb-sm">AI Contract Analysis</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-lg">Our proprietary AI scans every transaction for potential fraud patterns and legal inconsistencies before you even send a cent.</p>
+</div>
+<img class="rounded-xl w-full h-48 object-cover" data-alt="A detailed 3D visualization of a neural network overlaying a legal document, symbolizing AI-powered contract analysis. The scene uses a bright light-mode aesthetic with clean blue lines and floating data points, conveying precision, intelligence, and high-security fintech standards." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9WM-O0CaGLFR0UlmTRge4ql5LGMSqGOYkegz_ghLzTLCPzOoEjIlTqhr2dxtns-j_GZa67nrFiJNbH5dkYCdPB2r-iyUvuqSvCUhYSYOyXyT2w12W1vvSqPJATnbi8enfPkrCfR3Na7oMQfShdTle71tic0LLUNeqFu0WcfS2PgDvtUnS1OXWUmD01fIW6EvNd4DQpspWNUEPw6LnTkwQPSXAJqtVCFl0YcHF1fB5qqoZrl5ZpP7G"/>
+</div>
+<div class="bg-primary text-on-primary p-xl rounded-2xl shadow-sm bento-hover flex flex-col justify-center">
+<span class="material-symbols-outlined mb-md text-4xl">currency_exchange</span>
+<h3 class="font-headline-md text-headline-md mb-sm">Multi-Currency Support</h3>
+<p class="font-body-md text-body-md opacity-90">Transact in USD, EUR, and top-tier digital assets with instant conversion and settlement.</p>
+</div>
+<div class="bg-surface-container-high p-xl rounded-2xl shadow-sm border border-outline-variant bento-hover">
+<span class="material-symbols-outlined text-primary mb-md text-3xl">gavel</span>
+<h3 class="font-headline-md text-headline-md mb-sm">Swift Dispute Resolution</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Dedicated expert mediators available 24/7 to resolve complex transaction disputes in under 48 hours.</p>
+</div>
+<div class="md:col-span-2 bg-white p-xl rounded-2xl shadow-sm border border-outline-variant bento-hover flex flex-col md:flex-row items-center gap-xl">
+<div class="flex-1">
+<span class="material-symbols-outlined text-primary mb-md text-3xl">notifications_active</span>
+<h3 class="font-headline-md text-headline-md mb-sm">Real-time Milestone Alerts</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Get notified instantly when funds are deposited, inspection periods begin, or milestones are completed.</p>
+</div>
+<div class="w-full md:w-1/3 h-40 bg-surface-container rounded-xl flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-5xl">mobile_friendly</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- How It Works Section -->
+<section id="how-it-works" class="py-24">
+<div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="text-center mb-20">
+<h2 class="font-headline-lg text-headline-lg mb-base">How SafePay Works</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Simple, secure, and transparent steps to close your next deal.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-xl relative">
+<!-- Connector Line (Desktop) -->
+<div class="hidden md:block absolute top-12 left-0 w-full h-0.5 bg-outline-variant z-0"></div>
+<div class="relative z-10 flex flex-col items-center text-center">
+<div class="w-16 h-16 bg-white border-2 border-primary rounded-full flex items-center justify-center font-headline-md text-primary mb-md shadow-lg">1</div>
+<h4 class="font-label-lg text-label-lg mb-xs">Agree on Terms</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">Buyer and seller agree to terms within the SafePay platform.</p>
+</div>
+<div class="relative z-10 flex flex-col items-center text-center">
+<div class="w-16 h-16 bg-white border-2 border-primary rounded-full flex items-center justify-center font-headline-md text-primary mb-md shadow-lg">2</div>
+<h4 class="font-label-lg text-label-lg mb-xs">Secure Deposit</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">Buyer deposits funds into the secure AI-monitored escrow account.</p>
+</div>
+<div class="relative z-10 flex flex-col items-center text-center">
+<div class="w-16 h-16 bg-white border-2 border-primary rounded-full flex items-center justify-center font-headline-md text-primary mb-md shadow-lg">3</div>
+<h4 class="font-label-lg text-label-lg mb-xs">Verification</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">Seller ships goods or performs service. AI verifies the delivery status.</p>
+</div>
+<div class="relative z-10 flex flex-col items-center text-center">
+<div class="w-16 h-16 bg-white border-2 border-primary rounded-full flex items-center justify-center font-headline-md text-primary mb-md shadow-lg">4</div>
+<h4 class="font-label-lg text-label-lg mb-xs">Release Funds</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">Upon buyer approval or AI verification, funds are instantly released.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Security Badge Section -->
+<section class="py-24 bg-on-background text-on-primary">
+<div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="flex flex-col md:flex-row items-center justify-between gap-xl">
+<div class="max-w-xl">
+<h2 class="font-headline-lg text-headline-lg mb-md">World-Class Security as Standard</h2>
+<p class="font-body-lg text-body-lg opacity-80 mb-xl">Your trust is our most valuable asset. Funds are processed through licensed payment infrastructure, with every transaction encrypted end-to-end.</p>
+<div class="flex flex-wrap gap-lg">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-tertiary-fixed">account_balance</span>
+<span class="font-label-lg text-label-lg">Licensed Payment Processing</span>
+</div>
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-tertiary-fixed">lock</span>
+<span class="font-label-lg text-label-lg">Bank-Grade Encryption</span>
+</div>
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-tertiary-fixed">security_update_good</span>
+<span class="font-label-lg text-label-lg">Funds Held Until Delivery Confirmed</span>
+</div>
+</div>
+</div>
+<div class="relative w-72 h-72 md:w-96 md:h-96">
+<!-- Abstract Security Graphic -->
+<div class="absolute inset-0 bg-primary-container/20 rounded-full animate-pulse"></div>
+<div class="absolute inset-10 border-2 border-primary/40 rounded-full animate-spin" style="animation-duration: 20s;"></div>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-[120px] text-primary-fixed" style="font-variation-settings: 'FILL' 1;">shield_with_heart</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Testimonials -->
+<section class="py-24">
+<div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="text-center mb-16">
+<h2 class="font-headline-lg text-headline-lg mb-base">Built for Freelancers, Traders &amp; Agencies</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Whether you're paying for a service, selling a product, or managing a project milestone by milestone.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+<div class="p-xl rounded-2xl bg-white shadow-sm border border-outline-variant">
+<span class="material-symbols-outlined text-primary mb-md text-3xl">domain</span>
+<h3 class="font-headline-md text-headline-md mb-sm">Freelance &amp; Service Deals</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Get paid on delivery, not on promises. Clients release funds only when the work is confirmed.</p>
+</div>
+<div class="p-xl rounded-2xl bg-white shadow-sm border border-outline-variant">
+<span class="material-symbols-outlined text-primary mb-md text-3xl">storefront</span>
+<h3 class="font-headline-md text-headline-md mb-sm">Buying &amp; Selling Goods</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Buyers know their money is safe until the item arrives as described. Sellers know payment is already secured.</p>
+</div>
+<div class="p-xl rounded-2xl bg-white shadow-sm border border-outline-variant">
+<span class="material-symbols-outlined text-primary mb-md text-3xl">groups</span>
+<h3 class="font-headline-md text-headline-md mb-sm">Team &amp; Agency Projects</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Break large projects into milestones, each held and released independently as work is completed.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- CTA Section -->
+<section class="py-24">
+<div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="bg-primary-container rounded-3xl p-xl md:p-32 text-center text-on-primary overflow-hidden relative">
+<div class="absolute top-0 right-0 w-96 h-96 bg-primary-fixed/10 rounded-full blur-3xl -mr-48 -mt-48"></div>
+<div class="absolute bottom-0 left-0 w-96 h-96 bg-tertiary-container/20 rounded-full blur-3xl -ml-48 -mb-48"></div>
+<h2 class="font-headline-xl text-headline-xl mb-md relative z-10">Ready to secure your next deal?</h2>
+<p class="font-body-lg text-body-lg mb-xl opacity-90 relative z-10 max-w-xl mx-auto">Trade with absolute confidence, every single time.</p>
+<div class="flex flex-col sm:flex-row justify-center gap-md relative z-10">
+<a href="auth.html" class="px-xl py-md bg-white text-primary font-label-lg text-label-lg rounded-xl shadow-xl hover:scale-105 transition-all text-center">Create Free Account</a>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-lowest pt-24 pb-md border-t border-outline-variant">
+<div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="grid grid-cols-2 md:grid-cols-5 gap-xl mb-24">
+<div class="col-span-2">
+<span class="font-headline-lg text-headline-lg font-bold text-primary mb-md block">SafePay</span>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-xs">The world's most secure AI-powered escrow platform for individuals and businesses.</p>
+<div class="flex gap-md mt-lg">
+<a class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined">share</span>
+</a>
+<a class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined">public</span>
+</a>
+<a class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined">mail</span>
+</a>
+</div>
+</div>
+<div>
+<h5 class="font-label-lg text-label-lg mb-lg">Platform</h5>
+<ul class="space-y-sm font-body-md text-body-md text-on-surface-variant">
+<li><a class="hover:text-primary" href="#">How it works</a></li>
+<li><a class="hover:text-primary" href="#">Pricing</a></li>
+<li><a class="hover:text-primary" href="#">Integrations</a></li>
+<li><a class="hover:text-primary" href="#">Global Reach</a></li>
+</ul>
+</div>
+<div>
+<h5 class="font-label-lg text-label-lg mb-lg">Support</h5>
+<ul class="space-y-sm font-body-md text-body-md text-on-surface-variant">
+<li><a class="hover:text-primary" href="#">Help Center</a></li>
+<li><a class="hover:text-primary" href="#">API Docs</a></li>
+<li><a class="hover:text-primary" href="#">Dispute Portal</a></li>
+<li><a class="hover:text-primary" href="#">Contact Us</a></li>
+</ul>
+</div>
+<div>
+<h5 class="font-label-lg text-label-lg mb-lg">Company</h5>
+<ul class="space-y-sm font-body-md text-body-md text-on-surface-variant">
+<li><a class="hover:text-primary" href="#">About Us</a></li>
+<li><a class="hover:text-primary" href="#">Security</a></li>
+<li><a class="hover:text-primary" href="#">Careers</a></li>
+<li><a class="hover:text-primary" href="#">Privacy</a></li>
+</ul>
+</div>
+</div>
+<div class="flex flex-col md:flex-row justify-between items-center pt-lg border-t border-outline-variant">
+<p class="font-label-sm text-label-sm text-on-surface-variant">© 2026 SafePay. All rights reserved.</p>
+<div class="flex gap-lg mt-md md:mt-0">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary" href="#">Terms of Service</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary" href="#">Privacy Policy</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary" href="#">Cookie Settings</a>
+</div>
+</div>
+</div>
+</footer>
+<script>
+        // Micro-interaction for buttons
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('mousedown', () => {
+                button.classList.add('scale-95');
+            });
+            button.addEventListener('mouseup', () => {
+                button.classList.remove('scale-95');
+            });
+        });
+
+        // Simple scroll reveal effect
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('opacity-100', 'translate-y-0');
+                    entry.target.classList.remove('opacity-0', 'translate-y-10');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('section > div').forEach(el => {
+            el.classList.add('transition-all', 'duration-700', 'opacity-0', 'translate-y-10');
+            observer.observe(el);
+        });
+    </script>
+</body></html>

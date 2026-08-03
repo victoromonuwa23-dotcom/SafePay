@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafePay - Escrow Detail</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="config.js"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; background:#f8f9ff; }
+  .brand-primary { background-color:#003ec7; }
+  .brand-primary:hover { background-color:#0031a0; }
+  .brand-text { color:#003ec7; }
+  .card-shadow { box-shadow: 0 4px 24px rgba(0,30,90,0.06); }
+  .status-badge { font-size:11px; font-weight:600; padding:3px 12px; border-radius:9999px; text-transform:capitalize; }
+  .status-draft, .status-pending { background:#fff4d6; color:#8a5a00; }
+  .status-funded, .status-active { background:#dfe3ff; color:#003ec7; }
+  .status-delivered { background:#e5eeff; color:#0031a0; }
+  .status-completed { background:#dcfce7; color:#166534; }
+  .status-cancelled, .status-refunded { background:#f1f1f1; color:#555; }
+  .status-disputed { background:#ffdad6; color:#93000a; }
+  .msg-mine { background:#003ec7; color:#fff; margin-left:auto; }
+  .msg-theirs { background:#fff; color:#1f2937; border:1px solid #eee; }
+  .btn-secondary { background:#fff; border:1px solid #d1d5db; color:#374151; }
+  .btn-danger { background:#fff; border:1px solid #f0b6b6; color:#93000a; }
+</style>
+</head>
+<body class="min-h-screen">
+
+  <nav class="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+    <a href="dashboard.html" class="text-xl font-bold brand-text">SafePay</a>
+    <button id="logoutBtn" class="text-sm text-gray-500 hover:text-gray-800">Log out</button>
+  </nav>
+
+  <div id="loadingState" class="max-w-4xl mx-auto px-6 py-16 text-center text-gray-400 text-sm">Loading escrow...</div>
+  <div id="notFoundState" class="hidden max-w-4xl mx-auto px-6 py-16 text-center text-gray-500 text-sm">
+    Escrow not found, or you don't have access to it.
+  </div>
+
+  <main id="mainContent" class="hidden max-w-4xl mx-auto px-6 py-8">
+    <a href="dashboard.html" class="text-sm text-gray-400 hover:text-gray-600">&larr; Back to dashboard</a>
+
+    <div class="bg-white rounded-xl card-shadow p-6 mt-4 mb-6">
+      <div class="flex items-start justify-between mb-3">
+        <h1 id="escrowTitle" class="text-lg font-bold text-gray-800"></h1>
+        <span id="statusBadge" class="status-badge"></span>
+      </div>
+      <p id="escrowDescription" class="text-sm text-gray-600 mb-4"></p>
+      <div class="flex items-center gap-6 text-sm text-gray-500 mb-5">
+        <span>Amount: <strong id="escrowAmount" class="text-gray-800"></strong></span>
+        <span>Your role: <strong id="escrowRole" class="text-gray-800"></strong></span>
+      </div>
+
+      <div id="errorBox" class="hidden mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3"></div>
+
+      <div id="actionArea" class="flex flex-wrap gap-3"></div>
+    </div>
+
+    <div class="bg-white rounded-xl card-shadow p-6">
+      <h2 class="text-sm font-semibold text-gray-700 mb-4">Deal Chat</h2>
+      <div id="chatBox" class="flex flex-col gap-2 mb-4 max-h-96 overflow-y-auto"></div>
+      <div class="flex gap-2">
+        <input id="chatInput" type="text" placeholder="Type a message..." class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm">
+        <button id="sendChatBtn" class="brand-primary text-white text-sm font-semibold rounded-lg px-4 py-2">Send</button>
+      </div>
+    </div>
+
+    <div id="disputeModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center px-4 z-50">
+      <div class="bg-white rounded-xl p-6 max-w-sm w-full">
+        <h3 class="font-bold text-gray-800 mb-2">Raise a Dispute</h3>
+        <p class="text-xs text-gray-500 mb-3">Describe the problem. An admin will review and both parties will be notified.</p>
+        <textarea id="disputeReason" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-4" placeholder="What went wrong?"></textarea>
+        <div class="flex gap-2">
+          <button id="cancelDisputeBtn" class="flex-1 btn-secondary rounded-lg py-2 text-sm">Cancel</button>
+          <button id="submitDisputeBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-lg py-2 text-sm font-semibold">Submit Dispute</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script>
+  var currentUser = null;
+  var escrow = null;
+  var escrowId = new URLSearchParams(window.location.search).get('id');
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(str || ''));
+    return div.innerHTML;
+  }
+
+  function showError(msg) {
+    var box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.classList.remove('hidden');
+  }
+
+  supabaseClient.auth.getSession().then(function (result) {
+    var session = result.data.session;
+    if (!session) {
+      window.location.href = 'auth.html';
+      return;
+    }
+    currentUser = session.user;
+    if (!escrowId) {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('notFoundState').classList.remove('hidden');
+      return;
+    }
+    loadEscrow();
+    loadMessages();
+    subscribeToMessages();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    supabaseClient.auth.signOut().then(function () {
+      window.location.href = 'auth.html';
+    });
+  });
+
+  function loadEscrow() {
+    supabaseClient
+      .from('escrows')
+      .select('*')
+      .eq('id', escrowId)
+      .single()
+      .then(function (result) {
+        document.getElementById('loadingState').classList.add('hidden');
+        if (result.error || !result.data) {
+          document.getElementById('notFoundState').classList.remove('hidden');
+          return;
+        }
+        escrow = result.data;
+        document.getElementById('mainContent').classList.remove('hidden');
+        renderEscrow();
+        checkStripeReturn();
+      });
+  }
+
+  function renderEscrow() {
+    document.getElementById('escrowTitle').textContent = escrow.title;
+    document.getElementById('escrowDescription').textContent = escrow.description;
+    document.getElementById('escrowAmount').textContent = '₦' + Number(escrow.amount).toLocaleString();
+    document.getElementById('escrowRole').textContent = (escrow.buyer_id === currentUser.id) ? 'Buyer' : 'Seller';
+
+    var badge = document.getElementById('statusBadge');
+    badge.textContent = escrow.status;
+    badge.className = 'status-badge status-' + escrow.status;
+
+    renderActions();
+  }
+
+  function renderActions() {
+    var area = document.getElementById('actionArea');
+    area.innerHTML = '';
+    var isBuyer = escrow.buyer_id === currentUser.id;
+    var isSeller = escrow.seller_id === currentUser.id;
+
+    if ((escrow.status === 'draft' || escrow.status === 'pending') && isBuyer) {
+      area.appendChild(makeButton('Fund with Paystack (NGN)', 'brand-primary text-white', fundEscrow));
+      area.appendChild(makeButton('Fund with Card (Stripe, USD)', 'bg-purple-600 hover:bg-purple-700 text-white', fundWithStripe));
+    }
+    if (escrow.status === 'funded' && isSeller) {
+      area.appendChild(makeButton('Mark as Delivered', 'brand-primary text-white', function () {
+        updateStatus('delivered');
+      }));
+    }
+    if (escrow.status === 'delivered' && isBuyer) {
+      area.appendChild(makeButton('Approve & Release Funds', 'bg-green-600 hover:bg-green-700 text-white', releaseFunds));
+    }
+    if (['funded', 'active', 'delivered'].indexOf(escrow.status) !== -1 && (isBuyer || isSeller)) {
+      area.appendChild(makeButton('Raise a Dispute', 'btn-danger', function () {
+        document.getElementById('disputeModal').classList.remove('hidden');
+      }));
+    }
+  }
+
+  function makeButton(label, classes, onClick) {
+    var btn = document.createElement('button');
+    btn.textContent = label;
+    btn.className = 'font-semibold rounded-lg px-4 py-2 text-sm ' + classes;
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function updateStatus(newStatus) {
+    supabaseClient
+      .from('escrows')
+      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .eq('id', escrow.id)
+      .then(function (result) {
+        if (result.error) {
+          showError(result.error.message);
+          return;
+        }
+        escrow.status = newStatus;
+        renderEscrow();
+      });
+  }
+
+  function fundEscrow() {
+    if (PAYSTACK_PUBLIC_KEY === 'YOUR_PAYSTACK_PUBLIC_KEY_HERE') {
+      showError('Paystack public key not set yet — add it in config.js to enable real payments.');
+      return;
+    }
+    var reference = 'safepay_' + escrow.id + '_' + Date.now();
+    var handler = PaystackPop.setup({
+      key: PAYSTACK_PUBLIC_KEY,
+      email: currentUser.email,
+      amount: Math.round(Number(escrow.amount) * 100), // kobo
+      currency: 'NGN',
+      ref: reference,
+      callback: function (response) {
+        supabaseClient
+          .from('transactions')
+          .insert({
+            escrow_id: escrow.id,
+            type: 'deposit',
+            amount: escrow.amount,
+            paystack_reference: response.reference,
+            status: 'success'
+          })
+          .then(function () {
+            updateStatus('funded');
+          });
+      },
+      onClose: function () {}
+    });
+    handler.openIframe();
+  }
+
+  function releaseFunds() {
+    // NOTE: this marks the escrow completed and logs the release in the ledger.
+    // Actually moving money to the seller's bank account requires a Paystack
+    // Transfer call, which must run server-side (Supabase Edge Function) since
+    // it needs the SECRET key — never put that in frontend code. That's the
+    // next piece to build once you're ready to go live with real payouts.
+    supabaseClient
+      .from('transactions')
+      .insert({
+        escrow_id: escrow.id,
+        type: 'release',
+        amount: escrow.amount,
+        status: 'pending'
+      })
+      .then(function () {
+        updateStatus('completed');
+      });
+  }
+
+  function fundWithStripe() {
+    var area = document.getElementById('actionArea');
+    area.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+
+    fetch('/.netlify/functions/create-checkout-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        escrowId: escrow.id,
+        amount: escrow.amount,
+        email: currentUser.email,
+        title: escrow.title
+      })
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data.error) {
+          showError(data.error);
+          renderActions();
+          return;
+        }
+        window.location.href = data.url;
+      })
+      .catch(function () {
+        showError('Could not reach the payment server. Try again in a moment.');
+        renderActions();
+      });
+  }
+
+  // If we've just been redirected back from a successful Stripe payment,
+  // confirm it server-side and update the escrow.
+  function checkStripeReturn() {
+    var params = new URLSearchParams(window.location.search);
+    var sessionId = params.get('session_id');
+    if (!sessionId) return;
+
+    document.getElementById('errorBox').classList.add('hidden');
+    var area = document.getElementById('actionArea');
+    area.innerHTML = '<p class="text-sm text-gray-500">Confirming your payment...</p>';
+
+    fetch('/.netlify/functions/confirm-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: sessionId, escrowId: escrowId })
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        // Clean the URL so refreshing doesn't re-confirm
+        window.history.replaceState({}, '', 'escrow-detail.html?id=' + escrowId);
+        if (data.error) {
+          showError('Payment confirmation failed: ' + data.error);
+          renderActions();
+          return;
+        }
+        escrow.status = 'funded';
+        renderEscrow();
+      });
+  }
+
+
+  document.getElementById('cancelDisputeBtn').addEventListener('click', function () {
+    document.getElementById('disputeModal').classList.add('hidden');
+  });
+
+  document.getElementById('submitDisputeBtn').addEventListener('click', function () {
+    var reason = document.getElementById('disputeReason').value.trim();
+    if (!reason) {
+      return;
+    }
+    supabaseClient
+      .from('disputes')
+      .insert({ escrow_id: escrow.id, raised_by: currentUser.id, reason: reason })
+      .then(function (result) {
+        if (result.error) {
+          showError(result.error.message);
+          return;
+        }
+        document.getElementById('disputeModal').classList.add('hidden');
+        updateStatus('disputed');
+      });
+  });
+
+  // ---- Chat ----
+  function loadMessages() {
+    supabaseClient
+      .from('messages')
+      .select('*')
+      .eq('escrow_id', escrowId)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (result.error) return;
+        renderMessages(result.data);
+      });
+  }
+
+  function subscribeToMessages() {
+    supabaseClient
+      .channel('messages-' + escrowId)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: 'escrow_id=eq.' + escrowId
+      }, function (payload) {
+        appendMessage(payload.new);
+      })
+      .subscribe();
+  }
+
+  function renderMessages(messages) {
+    var box = document.getElementById('chatBox');
+    box.innerHTML = '';
+    for (var i = 0; i < messages.length; i++) {
+      appendMessage(messages[i]);
+    }
+  }
+
+  function appendMessage(msg) {
+    var box = document.getElementById('chatBox');
+    var mine = msg.sender_id === currentUser.id;
+    var bubble = document.createElement('div');
+    bubble.className = 'max-w-xs px-3 py-2 rounded-lg text-sm ' + (mine ? 'msg-mine' : 'msg-theirs');
+    bubble.textContent = msg.content;
+    box.appendChild(bubble);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  document.getElementById('sendChatBtn').addEventListener('click', sendMessage);
+  document.getElementById('chatInput').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') sendMessage();
+  });
+
+  function sendMessage() {
+    var input = document.getElementById('chatInput');
+    var content = input.value.trim();
+    if (!content) return;
+    input.value = '';
+    supabaseClient
+      .from('messages')
+      .insert({ escrow_id: escrowId, sender_id: currentUser.id, content: content })
+      .then(function (result) {
+        if (result.error) showError(result.error.message);
+      });
+  }
+</script>
+</body>
+</html>
