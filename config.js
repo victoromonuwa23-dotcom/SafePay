@@ -22,9 +22,7 @@
 // variables), never in this file. See SETUP.md for exact steps.
 // ============================================================
 
-var SUPABASE_URL = 'YOUR_SUPABASE_URL_HERE';
-var SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY_HERE';
-var PAYSTACK_PUBLIC_KEY = 'YOUR_PAYSTACK_PUBLIC_KEY_HERE';
-
+var SUPABASE_URL = 'https://sbnmqjpaazjwppbfcmfa.supabase.co';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNibm1xanBhYXpqd3BwYmZjbWZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3ODUxNTQsImV4cCI6MjEwMTM2MTE1NH0.4yqmcWUpuY5QNIGIPHLpFKyEx41TnOo6rNFkk7EZiYE';
 // Do not edit below this line.
 var supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
